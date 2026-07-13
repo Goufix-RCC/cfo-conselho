@@ -6,8 +6,8 @@ export function parseGratifications(text) {
     .map((line) => line.trim())
     .filter(Boolean)
     .map((line) => {
-      const match = line.match(/^\d+\.\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*Medalhas Efetivas:\s*(\d+)\s*\|\s*Medalhas Temporárias:\s*(\d+)\s*\|\s*Salário:\s*([^|]+)$/i)
-        || line.match(/^\d+\.\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*Medalhas Efetivas:\s*(\d+)\s*\|\s*Medalhas Temporarias:\s*(\d+)\s*\|\s*Salario:\s*([^|]+)$/i);
+      const match = line.match(/^\d+\.\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*Medalhas Efetivas:\s*(-?\d+)\s*\|\s*Medalhas Temporárias:\s*(-?\d+)\s*\|\s*Salário:\s*([^|]+)$/i)
+        || line.match(/^\d+\.\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*Medalhas Efetivas:\s*(-?\d+)\s*\|\s*Medalhas Temporarias:\s*(-?\d+)\s*\|\s*Salario:\s*([^|]+)$/i);
 
       if (!match) return null;
 

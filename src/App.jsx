@@ -2,16 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { parseCfoMembers } from "./parsers/cfoMembers.js";
 import { parseGratifications } from "./parsers/gratifications.js";
 import { calculateExpulsionCandidates } from "./rules/expulsionRules.js";
-import { fetchCfoMembersBbcode, getUsernameFromForum } from "./services/forum.js";
+import { fetchCfoMembersBbcode, getUsernameFromForum, postForumReply } from "./services/forum.js";
 import { inspectHabboUser, inspectHabboUsersInBatches } from "./services/habbo.js";
 import { generateExpulsionRequest } from "./services/requestGenerator.js";
 import { formatLastAccess } from "./utils/dates.js";
-
-const SAMPLE_GRATIFICATIONS = `Listagem de Gratificações - Atualizado em 10/07/2026, 08:31:47
-
-1. :Guest | Tenente | Medalhas Efetivas: 25 | Medalhas Temporárias: 0 | Salário: 7c
-2. Letyz | Coordenador-Geral | Medalhas Efetivas: 25 | Medalhas Temporárias: 0 | Salário: 9c
-3. Crowfly, | Aspirante a Oficial | Medalhas Efetivas: 15 | Medalhas Temporárias: 45 | Salário: 8c`;
 
 function applyTheme(theme) {
   const isDarkTheme = theme === "dark";
@@ -132,9 +126,42 @@ function ResultPanel({ title, reasonKey, candidates }) {
 }
 
 function CandidateRow({ candidate, review, onReviewChange, onRemove, onRestore, onRetry }) {
+  const [isExpanded, setIsExpanded] = useState(!review.confirmed);
   const habbo = candidate.habbo;
   const isPending = habbo?.status === "pending";
   const reasonText = candidate.reasons.map((reason) => reason.label).join(" / ");
+
+  if ((review.confirmed || candidate.removed) && !isExpanded) {
+    return (
+      <button
+        type="button"
+        className={`candidate-card candidate-card-compact ${candidate.removed ? "removed" : ""}`}
+        onClick={() => setIsExpanded(true)}
+      >
+        <span>
+          <strong>{candidate.nick}</strong>
+          <small>{reasonText}</small>
+        </span>
+        <span className={candidate.removed ? "removed-pill" : "confirmed-pill"}>
+          {candidate.removed ? "Removido" : "Confirmado"}
+        </span>
+      </button>
+    );
+  }
+
+  function confirmCandidate() {
+    onReviewChange(candidate.nickKey, { confirmed: true });
+    setIsExpanded(false);
+  }
+
+  function unconfirmCandidate() {
+    onReviewChange(candidate.nickKey, { confirmed: false });
+  }
+
+  function removeAndMinimize() {
+    onRemove(candidate.nickKey);
+    setIsExpanded(false);
+  }
 
   return (
     <article className={`candidate-card ${candidate.removed ? "removed" : ""}`}>
@@ -152,15 +179,6 @@ function CandidateRow({ candidate, review, onReviewChange, onRemove, onRestore, 
         </div>
 
         <div className="review-fields">
-          <label className="review-check">
-            <input
-              type="checkbox"
-              checked={review.confirmed}
-              disabled={candidate.removed}
-              onChange={(event) => onReviewChange(candidate.nickKey, { confirmed: event.target.checked })}
-            />
-            Confirmado para o requerimento
-          </label>
           <label>
             Observação manual
             <textarea
@@ -181,6 +199,16 @@ function CandidateRow({ candidate, review, onReviewChange, onRemove, onRestore, 
               onChange={(event) => onReviewChange(candidate.nickKey, { proof: event.target.value })}
             />
           </label>
+          <div className="review-actions">
+            <button type="button" disabled={candidate.removed} onClick={confirmCandidate}>
+              {review.confirmed ? "Salvar e minimizar" : "Confirmar"}
+            </button>
+            {review.confirmed && (
+              <button type="button" className="secondary-button" disabled={candidate.removed} onClick={unconfirmCandidate}>
+                Remover confirmação
+              </button>
+            )}
+          </div>
         </div>
       </div>
       <div className="candidate-actions">
@@ -194,7 +222,7 @@ function CandidateRow({ candidate, review, onReviewChange, onRemove, onRestore, 
             Restaurar
           </button>
         ) : (
-          <button type="button" className="danger-button" onClick={() => onRemove(candidate.nickKey)}>
+          <button type="button" className="danger-button" onClick={removeAndMinimize}>
             Remover do requerimento
           </button>
         )}
@@ -216,6 +244,7 @@ export function App() {
   const [removedNickKeys, setRemovedNickKeys] = useState(new Set());
   const [candidateReviews, setCandidateReviews] = useState({});
   const [generatedRequest, setGeneratedRequest] = useState("");
+  const [isPostingForum, setIsPostingForum] = useState(false);
 
   useEffect(() => {
     applyTheme(theme);
@@ -328,6 +357,20 @@ export function App() {
     setGeneratedRequest(generateExpulsionRequest(candidates));
   }
 
+  async function postGeneratedRequest() {
+    setIsPostingForum(true);
+    setStatusMessage("Postando requerimento no fórum...");
+
+    try {
+      await postForumReply(generatedRequest);
+      setStatusMessage("Requerimento postado no fórum com sucesso.");
+    } catch (error) {
+      setStatusMessage(error.message);
+    } finally {
+      setIsPostingForum(false);
+    }
+  }
+
   async function copyRequest() {
     await navigator.clipboard.writeText(generatedRequest);
     setStatusMessage("BBCode copiado para a área de transferência.");
@@ -353,19 +396,12 @@ export function App() {
             <textarea
               value={gratificationsText}
               onChange={(event) => setGratificationsText(event.target.value)}
-              placeholder={SAMPLE_GRATIFICATIONS}
+              placeholder="Cole aqui a listagem de gratificações."
               rows={18}
             />
             <div className="button-row">
               <button type="button" onClick={runInspection} disabled={isProcessing || !gratificationsText.trim()}>
                 {isProcessing ? "Fiscalizando..." : "Fiscalizar"}
-              </button>
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={() => setGratificationsText(SAMPLE_GRATIFICATIONS)}
-              >
-                Usar exemplo
               </button>
             </div>
             <p className="status-message">{statusMessage}</p>
@@ -405,27 +441,31 @@ export function App() {
                   <p className="eyebrow">Requerimento</p>
                   <h2>Lista final de expulsão</h2>
                 </div>
-                <button type="button" onClick={generateRequest} disabled={finalCandidatesCount === 0}>
-                  Gerar BBCode
-                </button>
               </header>
 
               {candidates.length === 0 ? (
                 <p className="empty-state">Nenhum candidato calculado ainda.</p>
               ) : (
-                <div className="candidate-list">
-                  {candidates.map((candidate) => (
-                    <CandidateRow
-                      key={candidate.nickKey}
-                      candidate={candidate}
-                      review={candidateReviews[candidate.nickKey] || { confirmed: false, note: "", proof: "" }}
-                      onReviewChange={updateCandidateReview}
-                      onRemove={removeCandidate}
-                      onRestore={restoreCandidate}
-                      onRetry={retryCandidate}
-                    />
-                  ))}
-                </div>
+                <>
+                  <div className="candidate-list">
+                    {candidates.map((candidate) => (
+                      <CandidateRow
+                        key={candidate.nickKey}
+                        candidate={candidate}
+                        review={candidateReviews[candidate.nickKey] || { confirmed: false, note: "", proof: "" }}
+                        onReviewChange={updateCandidateReview}
+                        onRemove={removeCandidate}
+                        onRestore={restoreCandidate}
+                        onRetry={retryCandidate}
+                      />
+                    ))}
+                  </div>
+                  <div className="final-actions">
+                    <button type="button" onClick={generateRequest} disabled={finalCandidatesCount === 0}>
+                      Gerar BBCode
+                    </button>
+                  </div>
+                </>
               )}
             </section>
 
@@ -433,9 +473,14 @@ export function App() {
               <section className="generated-card">
                 <header>
                   <h2>BBCode gerado</h2>
-                  <button type="button" onClick={copyRequest}>
-                    Copiar
-                  </button>
+                  <div className="button-row compact-actions">
+                    <button type="button" onClick={copyRequest}>
+                      Copiar
+                    </button>
+                    <button type="button" onClick={postGeneratedRequest} disabled={isPostingForum}>
+                      {isPostingForum ? "Postando..." : "Postar no fórum"}
+                    </button>
+                  </div>
                 </header>
                 <textarea value={generatedRequest} readOnly rows={16} />
               </section>

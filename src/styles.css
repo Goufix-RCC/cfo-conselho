@@ -351,6 +351,10 @@ textarea:disabled {
   margin-top: 14px;
 }
 
+.compact-actions {
+  margin-top: 0;
+}
+
 .status-message {
   margin: 14px 0 0;
   color: var(--muted);
@@ -468,6 +472,12 @@ textarea:disabled {
   gap: 12px;
 }
 
+.final-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
 .candidate-card {
   display: flex;
   justify-content: space-between;
@@ -476,6 +486,8 @@ textarea:disabled {
   border-radius: 18px;
   padding: 14px;
   background: var(--surface);
+  color: inherit;
+  text-align: left;
 }
 
 .candidate-card.removed {
@@ -490,6 +502,45 @@ textarea:disabled {
 .candidate-card p {
   color: var(--green-800);
   font-weight: 800;
+}
+
+.candidate-card-compact {
+  width: 100%;
+  align-items: center;
+  color: var(--ink);
+  background: var(--green-100);
+}
+
+.candidate-card-compact:hover {
+  transform: translateY(-1px);
+}
+
+.candidate-card-compact span:first-child {
+  display: grid;
+  gap: 3px;
+}
+
+.candidate-card-compact small {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.confirmed-pill,
+.removed-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: #ffffff;
+  background: var(--green-800);
+  font-size: 0.78rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.removed-pill {
+  background: var(--danger);
 }
 
 .candidate-meta {
@@ -545,18 +596,10 @@ textarea:disabled {
   text-transform: none;
 }
 
-.review-check {
-  display: flex !important;
-  grid-template-columns: none;
-  align-items: center;
-  gap: 10px !important;
-  color: var(--green-800) !important;
-}
-
-.review-check input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--green-800);
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .generated-card textarea {

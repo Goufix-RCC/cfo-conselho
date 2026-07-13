@@ -1,6 +1,13 @@
 import { EXPULSION_REASONS, OFFICIAL_RANKS } from '../constants/ranks.js';
 import { getHoursSince } from '../utils/dates.js';
 
+const EXPULSION_REASON_PRIORITY = [
+  'notInGratifications',
+  'offlineWithoutLicense',
+  'notOfficial',
+  'expiredLicense',
+];
+
 function addCandidate(candidatesByNick, member, reasonKey, reason, details = {}) {
   const currentCandidate = candidatesByNick.get(member.nickKey) || {
     nick: member.nick,
@@ -60,11 +67,15 @@ export function groupCandidatesByReason(candidates) {
   return candidates
     .filter((candidate) => candidate.confirmed && !candidate.removed)
     .reduce((groups, candidate) => {
-      candidate.reasons.forEach((reason) => {
-        const currentGroup = groups.get(reason.label) || [];
-        currentGroup.push(candidate);
-        groups.set(reason.label, currentGroup);
-      });
+      const prioritizedReason = EXPULSION_REASON_PRIORITY
+        .map((reasonKey) => candidate.reasons.find((reason) => reason.key === reasonKey))
+        .find(Boolean);
+
+      if (!prioritizedReason) return groups;
+
+      const currentGroup = groups.get(prioritizedReason.label) || [];
+      currentGroup.push(candidate);
+      groups.set(prioritizedReason.label, currentGroup);
 
       return groups;
     }, new Map());
