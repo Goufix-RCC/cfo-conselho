@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { parseCfoMembers } from "./parsers/cfoMembers.js";
 import { parseGratifications } from "./parsers/gratifications.js";
-import { calculateExpulsionCandidates } from "./rules/expulsionRules.js";
+import { calculateBadgeRemovalCandidates, calculateExpulsionCandidates } from "./rules/expulsionRules.js";
 import { fetchCfoMembersBbcode, getUsernameFromForum, postForumReply } from "./services/forum.js";
-import { inspectHabboUser, inspectHabboUsersInBatches } from "./services/habbo.js";
+import { fetchHabboRequiredGroups, getGroupMemberKeySet, inspectHabboUser, inspectHabboUsersInBatches } from "./services/habbo.js";
+import { ACADEMY_GROUP_ID, CFO_BADGE_EXCEPTION_GROUP_IDS } from "./constants/ranks.js";
 import { generateExpulsionRequest } from "./services/requestGenerator.js";
 import { formatLastAccess } from "./utils/dates.js";
 
@@ -122,6 +123,30 @@ function ResultPanel({ title, reasonKey, candidates }) {
         </ul>
       )}
     </article>
+  );
+}
+
+function BadgeRemovalPanel({ candidates }) {
+  return (
+    <section className="final-list badge-removal-list">
+      <header>
+        <div>
+          <p className="eyebrow">Emblema CFO</p>
+          <h2>Remover do emblema</h2>
+        </div>
+        <span className="status-pill">{candidates.length} encontrados</span>
+      </header>
+
+      {candidates.length === 0 ? (
+        <p className="empty-state">Nenhum membro fora da listagem precisa ser removido do emblema.</p>
+      ) : (
+        <ul className="badge-removal-grid">
+          {candidates.map((candidate) => (
+            <li key={candidate.nickKey}>{candidate.nick}</li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -245,6 +270,8 @@ export function App() {
   const [candidateReviews, setCandidateReviews] = useState({});
   const [generatedRequest, setGeneratedRequest] = useState("");
   const [isPostingForum, setIsPostingForum] = useState(false);
+  const [academyMemberKeys, setAcademyMemberKeys] = useState(new Set());
+  const [badgeRemovalCandidates, setBadgeRemovalCandidates] = useState([]);
 
   useEffect(() => {
     applyTheme(theme);
@@ -285,9 +312,19 @@ export function App() {
     setGeneratedRequest("");
     setRemovedNickKeys(new Set());
     setCandidateReviews({});
-    setStatusMessage("Interpretando listagem de gratificações...");
+    setBadgeRemovalCandidates([]);
+    setAcademyMemberKeys(new Set());
+    setStatusMessage("Buscando membros dos emblemas no Habbo...");
 
     try {
+      const requiredGroups = await fetchHabboRequiredGroups();
+      const currentAcademyMembers = requiredGroups[ACADEMY_GROUP_ID] || [];
+      const currentExceptionMembers = CFO_BADGE_EXCEPTION_GROUP_IDS.map((groupId) => requiredGroups[groupId] || []);
+      const currentAcademyMemberKeys = getGroupMemberKeySet(currentAcademyMembers);
+
+      setAcademyMemberKeys(currentAcademyMemberKeys);
+
+      setStatusMessage("Interpretando listagem de gratificações...");
       const parsedGratifications = parseGratifications(gratificationsText);
       setGratifications(parsedGratifications);
 
@@ -298,9 +335,18 @@ export function App() {
       setMembers(parsedMembers.members);
       setParsingWarnings(parsedMembers.parsingWarnings);
       setHabboStatus({});
+      setBadgeRemovalCandidates(calculateBadgeRemovalCandidates({
+        members: parsedMembers.members,
+        academyGroupMembers: currentAcademyMembers,
+        exceptionGroupMembers: currentExceptionMembers,
+      }));
 
-      setStatusMessage("Consultando API Habbo em lotes de 1 usuário por segundo...");
-      const habboResults = await inspectHabboUsersInBatches(parsedMembers.members, updateHabboStatus);
+      setStatusMessage("Consultando perfis Habbo em lotes de 1 usuário por segundo...");
+      const habboResults = await inspectHabboUsersInBatches(
+        parsedMembers.members,
+        updateHabboStatus,
+        currentAcademyMemberKeys,
+      );
 
       setHabboStatus(habboResults);
       setStatusMessage("Fiscalização concluída. Revise a lista final antes de gerar o requerimento.");
@@ -315,13 +361,12 @@ export function App() {
     updateHabboStatus(candidate.nickKey, { status: "loading", error: null });
 
     try {
-      const result = await inspectHabboUser(candidate.nick);
+      const result = await inspectHabboUser(candidate.nick, academyMemberKeys);
       updateHabboStatus(candidate.nickKey, result);
     } catch (error) {
       updateHabboStatus(candidate.nickKey, {
         status: "pending",
         profile: null,
-        groups: [],
         isInAcademyGroup: false,
         error: error.message,
       });
@@ -419,6 +464,8 @@ export function App() {
             </div>
 
             <ProcessingStatus habboStatus={habboStatus} membersCount={members.length} />
+
+            <BadgeRemovalPanel candidates={badgeRemovalCandidates} />
 
             {parsingWarnings.length > 0 && (
               <div className="warning-box">

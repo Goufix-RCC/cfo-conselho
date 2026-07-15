@@ -80,3 +80,16 @@ export function groupCandidatesByReason(candidates) {
       return groups;
     }, new Map());
 }
+
+export function calculateBadgeRemovalCandidates({ members, academyGroupMembers, exceptionGroupMembers }) {
+  const listedMemberKeys = new Set(members.map((member) => member.nickKey));
+  const exceptionMemberKeys = new Set(
+    exceptionGroupMembers
+      .flat()
+      .map((groupMember) => groupMember.nickKey),
+  );
+
+  return academyGroupMembers
+    .filter((groupMember) => !listedMemberKeys.has(groupMember.nickKey))
+    .filter((groupMember) => !exceptionMemberKeys.has(groupMember.nickKey));
+}
