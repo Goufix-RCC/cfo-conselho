@@ -2,7 +2,7 @@ import { isDateExpired, isDateRangeActive, parseForumDate } from '../utils/dates
 import { normalizeKey } from '../utils/text.js';
 
 const SECTION_PATTERN = /\[b\]([^\[]+?)\s*\[([^\]]+\.CFO)\]\[\/b\]/gi;
-const MEMBER_PATTERN = /(?:\d+\s*•\s*)?\[color=#457A11\]\[b\]([^\[]+?)\[\/b\]\[\/color\]([^\r\n\[]*(?:\s*-\s*\d{1,2}\s+[A-Za-zÀ-ÿ]{3}\s+\d{4}){0,2})[^\r\n]*/gi;
+const MEMBER_PATTERN = /(?:\d+\s*•\s*)?\[color=#457A11\]\[b\]([^\[]+?)\[\/b\]\[\/color\]([\s\S]*?)(?=(?:\d+\s*•\s*)?\[color=#457A11\]\[b\][^\[]|$)/gi;
 const LICENSE_LINE_PATTERN = /•\s*\[b\]([^\[]+?)\[\/b\]([^\r\n]*?)\[b\]\[(\d{1,2}\s+[A-Za-zÀ-ÿ]{3}\s+\d{4})\s+até\s+(\d{1,2}\s+[A-Za-zÀ-ÿ]{3}\s+\d{4})\]\[\/b\]/gi;
 
 function getSections(bbcode) {
