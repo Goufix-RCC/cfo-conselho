@@ -2,7 +2,7 @@ import { ACADEMY_GROUP_ID, CFO_BADGE_EXCEPTION_GROUP_IDS } from '../constants/ra
 import { normalizeKey } from '../utils/text.js';
 
 const HABBO_BASE_URL = 'https://www.habbo.com.br/api/public';
-const HABBO_BATCH_SIZE = 1;
+const HABBO_BATCH_SIZE = 2;
 const HABBO_BATCH_DELAY_MS = 1000;
 
 function sleep(ms) {
