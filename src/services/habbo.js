@@ -1,8 +1,8 @@
-import { ACADEMY_GROUP_ID, CFO_BADGE_EXCEPTION_GROUP_IDS } from '../constants/ranks.js';
+import { ACADEMY_GROUP_ID, CFO_BADGE_EXCEPTION_GROUP_IDS, CFO_BADGE_IGNORED_UNIQUE_IDS } from '../constants/ranks.js';
 import { normalizeKey } from '../utils/text.js';
 
 const HABBO_BASE_URL = 'https://www.habbo.com.br/api/public';
-const HABBO_BATCH_SIZE = 2;
+const HABBO_BATCH_SIZE = 1;
 const HABBO_BATCH_DELAY_MS = 1000;
 
 function sleep(ms) {
@@ -45,11 +45,13 @@ export async function fetchHabboRequiredGroups() {
 function normalizeHabboGroupMembers(members) {
   if (!Array.isArray(members)) return [];
 
-  return members.map((groupMember) => ({
-    ...groupMember,
-    nick: groupMember.name,
-    nickKey: normalizeKey(groupMember.name),
-  }));
+  return members
+    .filter((groupMember) => !CFO_BADGE_IGNORED_UNIQUE_IDS.has(groupMember.uniqueId))
+    .map((groupMember) => ({
+      ...groupMember,
+      nick: groupMember.name,
+      nickKey: normalizeKey(groupMember.name),
+    }));
 }
 
 export function getGroupMemberKeySet(groupMembers) {
