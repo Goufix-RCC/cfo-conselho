@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { parseCfoMembers } from "./parsers/cfoMembers.js";
 import { parseGratifications } from "./parsers/gratifications.js";
 import { calculateBadgeRemovalCandidates, calculateExpulsionCandidates } from "./rules/expulsionRules.js";
-import { fetchCfoMembersBbcode, getUsernameFromForum, postForumReply } from "./services/forum.js";
+import { fetchCfoMembers } from "./services/cfoMembers.js";
+import { getUsernameFromForum, postForumReply } from "./services/forum.js";
 import { fetchHabboRequiredGroups, getGroupMemberKeySet, inspectHabboUser, inspectHabboUsersInBatches } from "./services/habbo.js";
 import { ACADEMY_GROUP_ID, CFO_BADGE_EXCEPTION_GROUP_IDS } from "./constants/ranks.js";
 import { generateExpulsionRequest } from "./services/requestGenerator.js";
@@ -198,8 +198,11 @@ function CandidateRow({ candidate, review, onReviewChange, onRemove, onRestore, 
           <span>Patente/Cargo: {candidate.gratification?.rank || "Não consta"}</span>
           <span>Último login: {formatLastAccess(habbo?.profile?.lastAccessTime)}</span>
           <span>Grupo CFO: {habbo?.isInAcademyGroup ? "Sim" : "Não"}</span>
-          {candidate.member.license.active && <span>Licença vigente até {candidate.member.license.endDate}</span>}
-          {candidate.member.license.expired && <span>Licença vencida em {candidate.member.license.endDate}</span>}
+          {candidate.member.license.active && (
+            <span>
+              Licença vigente{candidate.member.license.endDate ? ` até ${candidate.member.license.endDate}` : ""}
+            </span>
+          )}
           {isPending && <span className="danger-text">API pendente: {habbo.error}</span>}
         </div>
 
@@ -265,7 +268,6 @@ export function App() {
   const [gratifications, setGratifications] = useState([]);
   const [members, setMembers] = useState([]);
   const [habboStatus, setHabboStatus] = useState({});
-  const [parsingWarnings, setParsingWarnings] = useState([]);
   const [removedNickKeys, setRemovedNickKeys] = useState(new Set());
   const [candidateReviews, setCandidateReviews] = useState({});
   const [generatedRequest, setGeneratedRequest] = useState("");
@@ -314,9 +316,14 @@ export function App() {
     setCandidateReviews({});
     setBadgeRemovalCandidates([]);
     setAcademyMemberKeys(new Set());
-    setStatusMessage("Buscando membros dos emblemas no Habbo...");
+    setMembers([]);
+    setHabboStatus({});
+    setStatusMessage("Buscando listagem de membros CFO na planilha...");
 
     try {
+      const currentMembers = await fetchCfoMembers();
+
+      setStatusMessage("Buscando membros dos emblemas no Habbo...");
       const requiredGroups = await fetchHabboRequiredGroups();
       const currentAcademyMembers = requiredGroups[ACADEMY_GROUP_ID] || [];
       const currentExceptionMembers = CFO_BADGE_EXCEPTION_GROUP_IDS.map((groupId) => requiredGroups[groupId] || []);
@@ -328,22 +335,16 @@ export function App() {
       const parsedGratifications = parseGratifications(gratificationsText);
       setGratifications(parsedGratifications);
 
-      setStatusMessage("Buscando listagem de membros CFO no fórum...");
-      const bbcode = await fetchCfoMembersBbcode();
-      const parsedMembers = parseCfoMembers(bbcode);
-
-      setMembers(parsedMembers.members);
-      setParsingWarnings(parsedMembers.parsingWarnings);
-      setHabboStatus({});
+      setMembers(currentMembers);
       setBadgeRemovalCandidates(calculateBadgeRemovalCandidates({
-        members: parsedMembers.members,
+        members: currentMembers,
         academyGroupMembers: currentAcademyMembers,
         exceptionGroupMembers: currentExceptionMembers,
       }));
 
       setStatusMessage("Consultando perfis Habbo em lotes de 1 usuário por segundo...");
       const habboResults = await inspectHabboUsersInBatches(
-        parsedMembers.members,
+        currentMembers,
         updateHabboStatus,
         currentAcademyMemberKeys,
       );
@@ -467,18 +468,9 @@ export function App() {
 
             <BadgeRemovalPanel candidates={badgeRemovalCandidates} />
 
-            {parsingWarnings.length > 0 && (
-              <div className="warning-box">
-                {parsingWarnings.map((warning) => (
-                  <p key={warning}>{warning}</p>
-                ))}
-              </div>
-            )}
-
             <div className="result-grid">
               <ResultPanel title="Fora das gratificações" reasonKey="notInGratifications" candidates={candidates} />
               <ResultPanel title="5d off+ sem licença" reasonKey="offlineWithoutLicense" candidates={candidates} />
-              <ResultPanel title="Licença vencida" reasonKey="expiredLicense" candidates={candidates} />
               <ResultPanel title="Fora do Oficialato" reasonKey="notOfficial" candidates={candidates} />
             </div>
 

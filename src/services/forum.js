@@ -1,4 +1,3 @@
-const MEMBERS_QUOTE_PATH = '/post?p=1057429&mode=quote';
 const EXPULSION_TOPIC_ID = '36730';
 
 export async function getUsernameFromForum() {
@@ -11,25 +10,6 @@ export async function getUsernameFromForum() {
   } catch {
     return null;
   }
-}
-
-export async function fetchCfoMembersBbcode() {
-  const response = await fetch(MEMBERS_QUOTE_PATH, { cache: 'no-store', credentials: 'include' });
-
-  if (!response.ok) {
-    throw new Error(`Forum retornou HTTP ${response.status}`);
-  }
-
-  const html = await response.text();
-  const documentParser = new DOMParser();
-  const documentResult = documentParser.parseFromString(html, 'text/html');
-  const textarea = documentResult.querySelector('#text_editor_textarea');
-
-  if (!textarea) {
-    throw new Error('Nao foi possivel encontrar textarea#text_editor_textarea no HTML do forum.');
-  }
-
-  return textarea.value;
 }
 
 async function fetchForumReplyToken() {

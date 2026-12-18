@@ -1,6 +1,12 @@
 # cfo-conselho
 
-SPA React para fiscalizar membros do CFO e gerar requerimento de expulsao a partir da listagem de gratificacoes, listagem de membros do forum e API publica do Habbo.
+SPA React para fiscalizar membros do CFO e gerar requerimento de expulsao a partir da listagem de gratificacoes, da planilha de membros e da API publica do Habbo.
+
+## Listagem de membros
+
+O app usa a mesma [planilha pública da listagem do CFO](https://docs.google.com/spreadsheets/d/1GVl_6Lwn7IFEzGO61RMkJh47VzP0zZ4l9IfwNeZkgYI/edit), aba `Membros`, intervalo `A2:J`. A consulta lê cargo, nick e datas de licença/reserva pelo endpoint `/gviz/tq`. Se a planilha estiver indisponível ou voltar vazia, a fiscalização é interrompida.
+
+A licença vigente protege o membro da regra de ausência, incluindo o dia de início e o de fim. Períodos já encerrados não geram motivo de expulsão.
 
 ## Scripts
 

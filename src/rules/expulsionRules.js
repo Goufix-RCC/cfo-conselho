@@ -5,7 +5,6 @@ const EXPULSION_REASON_PRIORITY = [
   'notInGratifications',
   'offlineWithoutLicense',
   'notOfficial',
-  'expiredLicense',
 ];
 
 function addCandidate(candidatesByNick, member, reasonKey, reason, details = {}) {
@@ -43,10 +42,6 @@ export function calculateExpulsionCandidates({ members, gratifications, habboRes
       addCandidate(candidatesByNick, member, 'offlineWithoutLicense', EXPULSION_REASONS.offlineWithoutLicense, {
         hoursSinceLastAccess,
       });
-    }
-
-    if (member.license.expired) {
-      addCandidate(candidatesByNick, member, 'expiredLicense', EXPULSION_REASONS.expiredLicense);
     }
 
     if (gratification && !OFFICIAL_RANKS.has(gratification.rankKey)) {

@@ -26,10 +26,6 @@ export function parseForumDate(value) {
   return new Date(Number(year), monthIndex, Number(day), 23, 59, 59, 999);
 }
 
-export function isDateExpired(date, now = new Date()) {
-  return Boolean(date && date.getTime() < now.getTime());
-}
-
 export function isDateRangeActive(startDate, endDate, now = new Date()) {
   if (!startDate || !endDate) return false;
 

@@ -36,6 +36,5 @@ export const CFO_BADGE_IGNORED_UNIQUE_IDS = new Set([
 export const EXPULSION_REASONS = {
   notInGratifications: 'Desligamento da RCC',
   offlineWithoutLicense: '5 dias ou mais ausente sem licença',
-  expiredLicense: 'Licença vencida',
   notOfficial: 'Não faz parte do Oficialato',
 };

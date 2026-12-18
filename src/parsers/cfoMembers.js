@@ -1,4 +1,4 @@
-import { isDateExpired, isDateRangeActive, parseForumDate } from '../utils/dates.js';
+import { isDateRangeActive, parseForumDate } from '../utils/dates.js';
 import { normalizeKey } from '../utils/text.js';
 
 const SECTION_PATTERN = /\[b\]([^\[]+?)\s*\[([^\]]+\.CFO)\]\[\/b\]/gi;
@@ -36,7 +36,6 @@ function parseLicenseEntries(bbcode, now) {
 
     licenseEntries.set(normalizeKey(nick), {
       active: isDateRangeActive(startDate, endDate, now),
-      expired: isDateExpired(endDate, now),
       startDate: startDateText,
       endDate: endDateText,
       admissionDate: dates[0] || null,
@@ -63,7 +62,6 @@ export function parseCfoMembers(bbcode, now = new Date()) {
       const hasLicenseMarker = rawLine.includes('[L]');
       const license = licenseEntries.get(nickKey) || {
         active: false,
-        expired: false,
         startDate: null,
         endDate: null,
       };
